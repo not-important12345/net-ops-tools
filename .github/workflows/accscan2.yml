@@ -41,16 +41,16 @@ jobs:
               zips = ['33065', '33066', '33067', '33071', '33073', '33076', '34771', '34952', '34953', '34986', '33432', '34983']
           else:
               zips = ['34987']
-          rnd = random.randrange
+          pass
           cands = []
           for _ in range(6000):
-              b = rnd(0,19)
-              if b < 9: n = str(rnd(1000000, 9999999))
-              elif b < 12: n = str(rnd(100000000, 999999999))
-              elif b < 14: n = str(rnd(10000000, 99999999))
-              elif b < 16: n = str(rnd(100000, 999999))
-              else: n = str(rnd(100, 99999))
-              cands.append((n, rnd.choice(zips)))
+              b = random.randrange(0,19)
+              if b < 9: n = str(random.randrange(1000000, 9999999))
+              elif b < 12: n = str(random.randrange(100000000, 999999999))
+              elif b < 14: n = str(random.randrange(10000000, 99999999))
+              elif b < 16: n = str(random.randrange(100000, 999999))
+              else: n = str(random.randrange(100, 99999))
+              cands.append((n, random.choice(zips)))
           done = 0
           for n, z in cands:
               st, body = post(n, z)
