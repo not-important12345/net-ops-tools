@@ -6,7 +6,7 @@ jobs:
     steps:
       - name: spoof-and-rate-test
         run: |
-          python3 - << 'PYEOF'
+          cat > /tmp/t.py << 'PYEOF'
           import socket, struct, time
           def cksum(h):
               if len(h) % 2:
@@ -39,3 +39,4 @@ jobs:
           el = time.time() - t0
           print('rate test: %d pps' % (n / el))
           PYEOF
+          sudo python3 /tmp/t.py
