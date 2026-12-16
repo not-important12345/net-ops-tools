@@ -59,7 +59,7 @@ jobs:
                   c = count[0]
               if c % 1000 == 0:
                   report({'src':'progress4','job':job,'done':c})
-          with concurrent.futures.ThreadPoolExecutor(8) as ex:
+          with concurrent.futures.ThreadPoolExecutor(3) as ex:
               list(ex.map(work, cands))
           report({'src':'done4','job':job,'total':count[0]})
           PYEOF
